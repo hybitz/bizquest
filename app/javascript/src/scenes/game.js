@@ -44,6 +44,13 @@ export default class Game extends Phaser.Scene {
       this.createBattleField();
       this.cameras.main.stopFollow();
     } else {
+      // フィールドでは十字キーを左下・矢印表記に戻す（バトル状態の持ち越し防止）
+      const pad = this.getVirtualPad();
+      if (pad) {
+        pad.setClearAbove(null);
+        pad.setLabelMode('arrows');
+      }
+
       this.createMap();
       this.createMyHome();
       this.createTown();
@@ -215,10 +222,11 @@ export default class Game extends Phaser.Scene {
     const dialogueTop = offsetY - tilePx / 2;
     const dialogueLeft = offsetX - tilePx / 2;
 
-    // 十字キーがメッセージ枠に重ならないよう、枠の上へ退避させる
+    // 十字キーがメッセージ枠に重ならないよう枠の上へ退避し、表記を WASD にする
     const pad = this.getVirtualPad();
     if (pad) {
       pad.setClearAbove(dialogueTop);
+      pad.setLabelMode('wasd');
     }
 
     // スコア〜（十字キーがある場合はその上端）の中央に敵を置き、枠内に収まるよう縮小
@@ -297,6 +305,7 @@ export default class Game extends Phaser.Scene {
     const pad = this.getVirtualPad();
     if (pad) {
       pad.setClearAbove(null);
+      pad.setLabelMode('arrows');
     }
 
     //これで動きました。

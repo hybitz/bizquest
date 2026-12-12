@@ -7,6 +7,21 @@ const MARGIN_Y = 24;
 // 上下ボタンの外接高さ（バトル画面の余白計算用）
 const PAD_HEIGHT = BUTTON_SIZE * 2 + GAP;
 
+const ARROW_LABELS = {
+  up: '▲',
+  down: '▼',
+  left: '◀',
+  right: '▶'
+};
+
+// バトル入力は W/A/S/D 相当（上=続行、左=突撃、下=魔法、右=防御）
+const WASD_LABELS = {
+  up: 'W',
+  down: 'S',
+  left: 'A',
+  right: 'D'
+};
+
 /**
  * モバイル操作用の画面固定十字キー。
  * Phaser のカーソルキーと同様に isDown / justDown を公開する。
@@ -59,16 +74,24 @@ export default class VirtualPad {
     this.layout();
   }
 
-  createButtons() {
-    const labels = {
-      up: '▲',
-      down: '▼',
-      left: '◀',
-      right: '▶'
-    };
-
+  /**
+   * ボタン表記を切り替える。フィールドは矢印、バトルは WASD。
+   * @param {'arrows'|'wasd'} mode
+   */
+  setLabelMode(mode) {
+    const labels = mode === 'wasd' ? WASD_LABELS : ARROW_LABELS;
     this.directions.forEach((direction) => {
-      const button = this.createButton(labels[direction]);
+      const button = this.buttons[direction];
+      if (!button) {
+        return;
+      }
+      button.getData('label').setText(labels[direction]);
+    });
+  }
+
+  createButtons() {
+    this.directions.forEach((direction) => {
+      const button = this.createButton(ARROW_LABELS[direction]);
       this.bindButton(button, direction);
       this.buttons[direction] = button;
       this.container.add(button);
@@ -95,6 +118,7 @@ export default class VirtualPad {
 
     button.add([background, text, zone]);
     button.setData('background', background);
+    button.setData('label', text);
     button.setData('zone', zone);
     button.setData('pressed', false);
 
