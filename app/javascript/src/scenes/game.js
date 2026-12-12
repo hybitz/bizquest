@@ -6,6 +6,7 @@ import Coins from '../groups/coins';
 import Enemies from '../groups/enemies';
 import Wizard from '../enemies/wizard';
 import Battle from './battle';
+import VirtualPad from '../ui/virtualPad';
 
 export default class Game extends Phaser.Scene {
 
@@ -43,6 +44,13 @@ export default class Game extends Phaser.Scene {
       this.createBattleField();
       this.cameras.main.stopFollow();
     } else {
+      // フィールドでは十字キーを左下・矢印表記に戻す（バトル状態の持ち越し防止）
+      const pad = this.getVirtualPad();
+      if (pad) {
+        pad.setClearAbove(null);
+        pad.setLabelMode('arrows');
+      }
+
       this.createMap();
       this.createMyHome();
       this.createTown();
@@ -196,24 +204,77 @@ export default class Game extends Phaser.Scene {
   }
 
   createBattleField() {
-    this.enemy = new Wizard(this, this.sys.canvas.width / 2, 200);
+    const canvasW = this.sys.canvas.width;
+    const canvasH = this.sys.canvas.height;
+    const maxRow = 5;
+    const maxCol = 15;
+    const tile = 16;
+    const startFrame = 45;
+    const sideMargin = 16;
+    const bottomMargin = 24;
+    // font スプライトの 15x5 枠はそのまま使い、幅に収まるよう縮小する
+    const boxScale = Math.min(this.scale, (canvasW - sideMargin * 2) / (tile * maxCol));
+    const tilePx = tile * boxScale;
+    const boxWidth = tilePx * maxCol;
+    // Image の origin が中央なので、枠の見た目左端が sideMargin 以上になるよう中心列を置く
+    const offsetX = (canvasW - boxWidth) / 2 + tilePx / 2;
+    const offsetY = canvasH - bottomMargin - tilePx / 2 - tilePx * (maxRow - 1);
+    const dialogueTop = offsetY - tilePx / 2;
+    const dialogueLeft = offsetX - tilePx / 2;
 
-    let maxRow = 5;
-    let maxCol = 15;
-    let startFrame = 45;
-    let offsetX = this.sys.canvas.width / 2 - (16 * this.scale * maxCol / 2);
-    let offsetY = this.sys.canvas.height - 50 - ((maxRow - 1) * 16 * this.scale);
+    // 十字キーがメッセージ枠に重ならないよう枠の上へ退避し、表記を WASD にする
+    const pad = this.getVirtualPad();
+    if (pad) {
+      pad.setClearAbove(dialogueTop);
+      pad.setLabelMode('wasd');
+    }
+
+    // スコア〜（十字キーがある場合はその上端）の中央に敵を置き、枠内に収まるよう縮小
+    const statusBottom = 96;
+    const padGap = 12;
+    const enemyAreaBottom = pad
+      ? dialogueTop - padGap - VirtualPad.padHeight
+      : dialogueTop;
+    const enemyAreaTop = statusBottom;
+    const enemyAreaHeight = Math.max(64, enemyAreaBottom - enemyAreaTop);
+    const wizardFrame = 128;
+    const enemyScale = Math.min(this.scale, enemyAreaHeight / wizardFrame);
+    const enemyY = (enemyAreaTop + enemyAreaBottom) / 2;
+    this.enemy = new Wizard(this, canvasW / 2, enemyY);
+    this.enemy.setScale(enemyScale);
 
     for (let i = 0; i < maxRow; i++) {
       for (let j = 0; j < maxCol; j++) {
-        var image = new Phaser.GameObjects.Image(this, offsetX + (j * 16 * this.scale), offsetY + (i * 16 * this.scale), 'font', (i * maxCol) + j + startFrame);
+        const image = new Phaser.GameObjects.Image(
+          this,
+          offsetX + (j * tilePx),
+          offsetY + (i * tilePx),
+          'font',
+          (i * maxCol) + j + startFrame
+        );
         this.add.existing(image);
-        image.setScale(this.scale);
+        image.setScale(boxScale);
       }
     }
 
-    this.battleText = this.add.text(offsetX + 16, offsetY + 16, "", { fontSize: '16px', fill: '#000000' });
-    this.promptText = this.add.text(offsetX + ((maxCol - 1) / 2 * 16 * this.scale), offsetY + (16 * 5), '▽', { fontSize: '16px', fill: '#000000' });
+    const textPadding = Math.max(10, Math.round(tilePx * 0.45));
+    const fontSize = Math.max(12, Math.round(8 * boxScale));
+    this.battleText = this.add.text(
+      dialogueLeft + textPadding,
+      dialogueTop + textPadding,
+      '',
+      {
+        fontSize: `${fontSize}px`,
+        fill: '#000000',
+        wordWrap: { width: boxWidth - textPadding * 2 }
+      }
+    );
+    this.promptText = this.add.text(
+      offsetX + ((maxCol - 1) / 2 * tilePx),
+      offsetY + tilePx * 2.5,
+      '▽',
+      { fontSize: `${fontSize}px`, fill: '#000000' }
+    );
     this.time.addEvent({
       delay: 500,
       callback: this.blinkPrompt,
@@ -223,7 +284,6 @@ export default class Game extends Phaser.Scene {
 
     //battleへバトル開始を通達
     this.battle.onBattle = true;
-
   }
 
   //battleから受け取ったテキストを表示
@@ -242,6 +302,11 @@ export default class Game extends Phaser.Scene {
   }
 
   finishBattleField() {
+    const pad = this.getVirtualPad();
+    if (pad) {
+      pad.setClearAbove(null);
+      pad.setLabelMode('arrows');
+    }
 
     //これで動きました。
     this.loadNextLevel(this.player);
