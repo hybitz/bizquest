@@ -20,7 +20,7 @@ export default class Battle {
         this.level = level;
     }
 
-    update(keys) {
+    update(keys, pad = null) {
         //バトル開始時の処理
         if (this.onBattle === true) {
             this.setStatus();
@@ -32,24 +32,26 @@ export default class Battle {
 
 
         //プレイヤーがテキストを読み終わるのを待ってバトルを進行
-        if (Phaser.Input.Keyboard.JustDown(keys.W)) {
+        // 十字キー上 = W（続行）
+        if (Phaser.Input.Keyboard.JustDown(keys.W) || (pad && pad.up.justDown)) {
             this.battleManager();
         }
 
         //プレイヤーの行動選択を取得
-        if (keys.A.isDown && this.phase == "selection") {
+        // 十字キー左/下/右 = A/S/D
+        if ((keys.A.isDown || (pad && pad.left.isDown)) && this.phase == "selection") {
             this.playerAction = "attack";
             this.phase = "start";
             this.battleManager();
         }
 
-        if (keys.S.isDown && this.phase == "selection") {
+        if ((keys.S.isDown || (pad && pad.down.isDown)) && this.phase == "selection") {
             this.playerAction = "magic";
             this.phase = "start";
             this.battleManager();
         }
 
-        if (keys.D.isDown && this.phase == "selection") {
+        if ((keys.D.isDown || (pad && pad.right.isDown)) && this.phase == "selection") {
             this.playerAction = "defence";
             this.phase = "start";
             this.battleManager();

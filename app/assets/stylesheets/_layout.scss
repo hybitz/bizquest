@@ -1,4 +1,14 @@
 body {
   margin: 0;
   overflow: hidden;
+  // モバイルで十字キー操作時にページがスクロールしないようにする
+  touch-action: none;
+  overscroll-behavior: none;
+}
+
+#app,
+#app canvas {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }

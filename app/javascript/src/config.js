@@ -7,6 +7,9 @@ export default {
   height: window.innerHeight - 4,
   pixelArt: true,
   roundPixels: true,
+  input: {
+    activePointers: 3
+  },
   physics: {
     default: 'arcade',
     fps: {

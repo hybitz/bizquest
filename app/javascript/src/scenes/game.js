@@ -59,10 +59,16 @@ export default class Game extends Phaser.Scene {
   }
 
   update() {
+    const pad = this.getVirtualPad();
+
     if (this._LEVEL == 3) {
-      this.battle.update(this.keys);
+      this.battle.update(this.keys, pad);
     } else {
-      this.player.update(this.cursors);
+      this.player.update(this.mergeCursors(this.cursors, pad));
+    }
+
+    if (pad) {
+      pad.clearJustDown();
     }
 
     //battleのバトル終了要請を監視
@@ -239,5 +245,38 @@ export default class Game extends Phaser.Scene {
 
     //これで動きました。
     this.loadNextLevel(this.player);
+  }
+
+  getVirtualPad() {
+    const ui = this.scene.get('ui');
+    return ui && ui.virtualPad ? ui.virtualPad : null;
+  }
+
+  /**
+   * キーボードのカーソルと画面上の十字キーを合成する。
+   */
+  mergeCursors(cursors, pad) {
+    if (!pad) {
+      return cursors;
+    }
+
+    return {
+      up: {
+        isDown: cursors.up.isDown || pad.up.isDown,
+        ctrlKey: cursors.up.ctrlKey
+      },
+      down: {
+        isDown: cursors.down.isDown || pad.down.isDown,
+        ctrlKey: cursors.down.ctrlKey
+      },
+      left: {
+        isDown: cursors.left.isDown || pad.left.isDown,
+        ctrlKey: cursors.left.ctrlKey
+      },
+      right: {
+        isDown: cursors.right.isDown || pad.right.isDown,
+        ctrlKey: cursors.right.ctrlKey
+      }
+    };
   }
 };
