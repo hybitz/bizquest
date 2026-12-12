@@ -4,6 +4,8 @@ const BUTTON_SIZE = 64;
 const GAP = 6;
 const MARGIN_X = 16;
 const MARGIN_Y = 24;
+// 上下ボタンの外接高さ（バトル画面の余白計算用）
+const PAD_HEIGHT = BUTTON_SIZE * 2 + GAP;
 
 /**
  * モバイル操作用の画面固定十字キー。
@@ -22,10 +24,17 @@ export default class VirtualPad {
     return window.matchMedia('(hover: none) and (pointer: coarse)').matches;
   }
 
+  /** 十字キー全体の高さ（上下ボタン＋間隔） */
+  static get padHeight() {
+    return PAD_HEIGHT;
+  }
+
   constructor(scene) {
     this.scene = scene;
     this.directions = ['up', 'down', 'left', 'right'];
     this.buttons = {};
+    // バトルメッセージ枠など、この Y より下には置かない（null で通常の左下）
+    this.clearAboveY = null;
 
     this.directions.forEach((direction) => {
       this[direction] = { isDown: false, justDown: false, ctrlKey: false };
@@ -39,6 +48,15 @@ export default class VirtualPad {
     this.layout();
 
     scene.scale.on('resize', this.layout, this);
+  }
+
+  /**
+   * 指定 Y より下に十字キーが重ならないよう退避する。
+   * null で通常の画面左下配置に戻す。
+   */
+  setClearAbove(y) {
+    this.clearAboveY = (y == null) ? null : y;
+    this.layout();
   }
 
   createButtons() {
@@ -133,7 +151,16 @@ export default class VirtualPad {
     const step = BUTTON_SIZE + GAP;
     // 左ボタンの左端が画面外に出ないよう、中心を十分右に置く
     const centerX = MARGIN_X + BUTTON_SIZE * 1.5 + GAP;
-    const centerY = height - MARGIN_Y - BUTTON_SIZE / 2;
+
+    // 通常は画面下端から余白。バトル中はメッセージ枠の上端より上に収める
+    const defaultBottom = height - MARGIN_Y;
+    const reservedBottom = (this.clearAboveY == null)
+      ? defaultBottom
+      : this.clearAboveY - GAP;
+    const bottom = Math.min(defaultBottom, reservedBottom);
+    // 上ボタンが画面外に出ないよう下限を確保（step = 上下ボタン間隔）
+    const minCenterY = MARGIN_Y + BUTTON_SIZE / 2 + step;
+    const centerY = Math.max(minCenterY, bottom - BUTTON_SIZE / 2);
 
     this.buttons.up.setPosition(centerX, centerY - step);
     this.buttons.down.setPosition(centerX, centerY);
