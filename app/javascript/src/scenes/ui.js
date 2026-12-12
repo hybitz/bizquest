@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import VirtualPad from '../ui/virtualPad';
 
 export default class UI extends Phaser.Scene {
 
@@ -28,5 +29,8 @@ export default class UI extends Phaser.Scene {
       this.levelCollected = 1;
       this.levelText.setText(`レベル: ${this.levelCollected}`);
     });
+
+    // モバイル／タブレットのみ十字キーを表示（デスクトップはキーボード操作）
+    this.virtualPad = VirtualPad.isNeeded() ? new VirtualPad(this) : null;
   }
 };
