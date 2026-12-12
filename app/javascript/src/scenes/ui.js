@@ -30,7 +30,7 @@ export default class UI extends Phaser.Scene {
       this.levelText.setText(`レベル: ${this.levelCollected}`);
     });
 
-    // モバイル操作用の十字キー（画面左下）
-    this.virtualPad = new VirtualPad(this);
+    // モバイル／タブレットのみ十字キーを表示（デスクトップはキーボード操作）
+    this.virtualPad = VirtualPad.isNeeded() ? new VirtualPad(this) : null;
   }
 };

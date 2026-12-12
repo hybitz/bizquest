@@ -10,6 +10,18 @@ const MARGIN_Y = 24;
  * Phaser のカーソルキーと同様に isDown / justDown を公開する。
  */
 export default class VirtualPad {
+  /**
+   * キーボード前提のデスクトップでは不要。
+   * ホバー不可かつ coarse ポインタ＝スマホ／タブレット想定のときだけ出す。
+   */
+  static isNeeded() {
+    if (typeof window === 'undefined' || !window.matchMedia) {
+      return false;
+    }
+
+    return window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+  }
+
   constructor(scene) {
     this.scene = scene;
     this.directions = ['up', 'down', 'left', 'right'];
