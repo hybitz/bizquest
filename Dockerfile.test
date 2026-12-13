@@ -1,2 +1,6 @@
 ARG registry
 FROM ${registry}/bizquest/base:latest
+
+# 依存クレートの脆弱性検査（unit ステージの `cargo audit`）で使う。
+# 再現性のためバージョンは固定し、同梱の Cargo.lock でビルドする。
+RUN cargo install cargo-audit --version 0.22.2 --locked

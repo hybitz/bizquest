@@ -38,7 +38,8 @@ spec:
       }
       steps {
         container('app') {
-          sh "cargo test --release"
+          sh "cargo audit"
+          sh "cargo test --release --locked"
         }
       }
     }

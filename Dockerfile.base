@@ -7,7 +7,7 @@ WORKDIR /app
 # Rust の依存クレートを先にビルドしてレイヤーキャッシュを効かせる
 ADD Cargo.toml Cargo.lock ./
 RUN mkdir src && echo 'fn main() {}' > src/main.rs && \
-    cargo build --release && \
+    cargo build --release --locked && \
     cargo clean --release -p bizquest && rm -rf src
 
 ADD package.json yarn.lock ./
